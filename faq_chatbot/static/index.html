@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Simple FAQ Chatbot</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@700&display=swap');
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg:#0f1117;--surface:#1a1d27;--surface2:#22263a;
+      --accent:#6c63ff;--accent2:#a78bfa;
+      --bot-bg:#1e2235;--user-bg:#6c63ff;
+      --text:#e8eaf0;--muted:#7b82a3;--border:#2a2f47;
+      --green:#34d399;--radius:16px;
+    }
+    body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
+      height:100dvh;display:flex;flex-direction:column;align-items:center;
+      justify-content:center;padding:16px;}
+
+    .shell{width:100%;max-width:700px;height:min(780px,95dvh);
+      display:flex;flex-direction:column;border:1px solid var(--border);
+      border-radius:24px;overflow:hidden;background:var(--surface);
+      box-shadow:0 24px 80px rgba(0,0,0,.6);}
+
+    /* Header */
+    header{display:flex;align-items:center;gap:12px;padding:18px 24px;
+      background:var(--surface2);border-bottom:1px solid var(--border);flex-shrink:0;}
+    .avatar{width:40px;height:40px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+      border-radius:50%;display:flex;align-items:center;justify-content:center;
+      font-size:18px;flex-shrink:0;}
+    .htext h1{font-family:'Sora',sans-serif;font-size:15px;font-weight:700;letter-spacing:.02em;}
+    .htext p{font-size:11px;color:var(--muted);margin-top:2px;}
+    .badge{margin-left:auto;background:rgba(52,211,153,.15);color:var(--green);
+      font-size:11px;padding:4px 10px;border-radius:20px;border:1px solid rgba(52,211,153,.3);}
+    #resetBtn{margin-left:10px;background:rgba(255,255,255,.06);border:1px solid var(--border);
+      color:var(--muted);font-size:11px;padding:4px 10px;border-radius:8px;cursor:pointer;
+      transition:all .15s;}
+    #resetBtn:hover{border-color:var(--accent);color:var(--accent2);}
+
+    /* Messages */
+    #messages{flex:1;overflow-y:auto;padding:20px 20px 8px;
+      display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth;}
+    #messages::-webkit-scrollbar{width:5px;}
+    #messages::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+
+    .msg-row{display:flex;gap:10px;animation:slideIn .22s ease;}
+    @keyframes slideIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    .msg-row.user{justify-content:flex-end;}
+
+    .msg-icon{width:30px;height:30px;border-radius:50%;display:flex;
+      align-items:center;justify-content:center;font-size:14px;
+      flex-shrink:0;align-self:flex-end;}
+    .bot-icon{background:linear-gradient(135deg,var(--accent),var(--accent2));}
+    .user-icon{background:#2c3055;}
+
+    .bubble{max-width:78%;padding:12px 16px;border-radius:var(--radius);
+      font-size:14px;line-height:1.65;}
+    .bot .bubble{background:var(--bot-bg);border-bottom-left-radius:4px;}
+    .user .bubble{background:var(--user-bg);border-bottom-right-radius:4px;color:#fff;}
+
+    /* NLP badge inside bot bubble */
+    .nlp-tag{display:inline-flex;align-items:center;gap:5px;margin-top:10px;
+      padding:5px 10px;background:rgba(108,99,255,.12);border:1px solid rgba(108,99,255,.25);
+      border-radius:8px;font-size:11px;color:var(--accent2);cursor:pointer;user-select:none;}
+    .nlp-tag svg{width:12px;height:12px;fill:var(--accent2);}
+    .nlp-detail{margin-top:6px;padding:8px 10px;background:rgba(0,0,0,.3);
+      border-radius:8px;font-size:11px;color:var(--muted);line-height:1.7;display:none;}
+    .nlp-detail.open{display:block;}
+    .nlp-detail b{color:var(--text);}
+
+    /* Typing */
+    .typing .bubble{background:var(--bot-bg);display:flex;
+      align-items:center;gap:5px;padding:14px 18px;}
+    .dot{width:7px;height:7px;border-radius:50%;background:var(--muted);
+      animation:blink 1.2s infinite;}
+    .dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+    @keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+
+    /* Suggestion chips */
+    #suggestions{padding:0 20px 10px;display:flex;gap:8px;flex-wrap:wrap;}
+    .chip{padding:6px 12px;background:var(--surface2);border:1px solid var(--border);
+      border-radius:20px;font-size:12px;color:var(--muted);cursor:pointer;transition:all .15s;
+      white-space:nowrap;}
+    .chip:hover{border-color:var(--accent);color:var(--accent2);background:rgba(108,99,255,.1);}
+
+    /* Input */
+    .input-bar{display:flex;align-items:center;gap:10px;padding:14px 16px;
+      background:var(--surface2);border-top:1px solid var(--border);flex-shrink:0;}
+    #userInput{flex:1;background:var(--bg);border:1px solid var(--border);
+      border-radius:12px;padding:10px 14px;font-family:inherit;font-size:14px;
+      color:var(--text);outline:none;resize:none;max-height:100px;transition:border-color .15s;}
+    #userInput:focus{border-color:var(--accent);}
+    #userInput::placeholder{color:var(--muted);}
+    #sendBtn{width:42px;height:42px;flex-shrink:0;background:var(--accent);
+      border:none;border-radius:12px;cursor:pointer;display:flex;
+      align-items:center;justify-content:center;transition:background .15s,transform .1s;}
+    #sendBtn:hover{background:var(--accent2);}
+    #sendBtn:active{transform:scale(.93);}
+    #sendBtn svg{width:18px;height:18px;fill:#fff;}
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="avatar">🤖</div>
+    <div class="htext">
+      <h1>Simple FAQ Chatbot</h1>
+      <p>Rule-based NLP · No API key needed</p>
+    </div>
+    <div class="badge">● Live</div>
+    <button id="resetBtn" title="Clear conversation">↺ Reset</button>
+  </header>
+
+  <div id="messages"></div>
+  <div id="suggestions"></div>
+
+  <div class="input-bar">
+    <textarea id="userInput" rows="1" placeholder="Ask me anything…"></textarea>
+    <button id="sendBtn">
+      <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+const messagesEl    = document.getElementById('messages');
+const inputEl       = document.getElementById('userInput');
+const sendBtn       = document.getElementById('sendBtn');
+const suggestionsEl = document.getElementById('suggestions');
+const resetBtn      = document.getElementById('resetBtn');
+
+const SAMPLE_QUESTIONS = [
+  "What is your return policy?",
+  "What payment methods do you accept?",
+  "How long does shipping take?",
+  "How do I track my order?",
+  "Can I change or cancel my order?",
+  "Do you offer international shipping?",
+  "What is your warranty policy?",
+  "Do you have any discounts?",
+];
+
+function scrollBottom(){ messagesEl.scrollTop = messagesEl.scrollHeight; }
+
+function addMessage(role, text, nlp = null){
+  const row = document.createElement('div');
+  row.className = `msg-row ${role}`;
+
+  const icon = document.createElement('div');
+  icon.className = `msg-icon ${role==='bot'?'bot-icon':'user-icon'}`;
+  icon.textContent = role==='bot' ? '🤖' : '🧑';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+
+  const p = document.createElement('span');
+  p.style.whiteSpace = 'pre-wrap';
+  p.textContent = text;
+  bubble.appendChild(p);
+
+  if(role==='bot' && nlp && nlp.filtered && nlp.filtered.length){
+    const tag = document.createElement('div');
+    tag.className = 'nlp-tag';
+    tag.innerHTML = `<svg viewBox="0 0 24 24"><path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/></svg> NLP tokens`;
+
+    const detail = document.createElement('div');
+    detail.className = 'nlp-detail';
+    detail.innerHTML =
+      `<b>Your query:</b> "${nlp.original || ''}"<br>` +
+      `<b>Tokens:</b> ${nlp.tokens.join(', ')}<br>` +
+      `<b>After stopword removal:</b> ${nlp.filtered.join(', ')}`;
+
+    tag.addEventListener('click', () => detail.classList.toggle('open'));
+    bubble.appendChild(tag);
+    bubble.appendChild(detail);
+  }
+
+  if(role==='bot'){ row.appendChild(icon); row.appendChild(bubble); }
+  else            { row.appendChild(bubble); row.appendChild(icon); }
+
+  messagesEl.appendChild(row);
+  scrollBottom();
+}
+
+function showTyping(){
+  const row = document.createElement('div');
+  row.className = 'msg-row bot typing'; row.id = 'typing';
+  const icon = document.createElement('div');
+  icon.className='msg-icon bot-icon'; icon.textContent='🤖';
+  const bubble = document.createElement('div');
+  bubble.className='bubble';
+  bubble.innerHTML='<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+  row.appendChild(icon); row.appendChild(bubble);
+  messagesEl.appendChild(row); scrollBottom();
+}
+function removeTyping(){ const el=document.getElementById('typing'); if(el) el.remove(); }
+
+async function sendMessage(){
+  const text = inputEl.value.trim();
+  if(!text) return;
+  inputEl.value=''; inputEl.style.height='auto';
+  suggestionsEl.innerHTML='';
+  addMessage('user', text);
+  showTyping();
+  try{
+    const res  = await fetch('/api/chat',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ message: text })
+    });
+    const data = await res.json();
+    removeTyping();
+    addMessage('bot', data.answer, data.nlp);
+  } catch(e){
+    removeTyping();
+    addMessage('bot','⚠️ Could not reach the server. Make sure chatbot.py is running on port 5000.');
+  }
+}
+
+sendBtn.addEventListener('click', sendMessage);
+inputEl.addEventListener('keydown', e=>{
+  if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); sendMessage(); }
+});
+inputEl.addEventListener('input',()=>{
+  inputEl.style.height='auto'; inputEl.style.height=inputEl.scrollHeight+'px';
+});
+
+resetBtn.addEventListener('click', async ()=>{
+  await fetch('/api/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  messagesEl.innerHTML='';
+  addMessage('bot','Conversation cleared! Ask me anything 🙂');
+  loadChips();
+});
+
+function loadChips(){
+  suggestionsEl.innerHTML='';
+  SAMPLE_QUESTIONS.sort(()=>Math.random()-.5).slice(0,4).forEach(q=>{
+    const chip = document.createElement('div');
+    chip.className='chip'; chip.textContent=q;
+    chip.addEventListener('click',()=>{ inputEl.value=q; sendMessage(); });
+    suggestionsEl.appendChild(chip);
+  });
+}
+
+addMessage('bot','Hi! 👋 I\'m a simple rule-based FAQ chatbot — no API key needed. I can answer questions about returns, payments, shipping, order tracking, cancellations, international shipping, support, accounts, warranty, and discounts.\n\nTap a suggestion below or type your own question!');
+loadChips();
+</script>
+</body>
+</html>

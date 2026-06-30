@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Language Translator</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <div class="badge">
+            <i class="fa-solid fa-circle"></i> AI POWERED
+        </div>
+
+        <h1>
+            Language <span>Translator</span>
+        </h1>
+
+        <p class="subtitle">
+            Instantly translate text between 80+ languages using AI
+        </p>
+
+        <div class="translator-box">
+
+            <!-- Language Selection -->
+            <div class="language-row">
+
+                <select id="sourceLang"></select>
+
+                <button id="swapBtn">
+                    <i class="fa-solid fa-right-left"></i>
+                </button>
+
+                <select id="targetLang"></select>
+
+            </div>
+
+            <!-- Text Areas -->
+            <div class="text-area">
+
+                <!-- Source -->
+                <div class="box">
+
+                    <div class="box-header">
+                        <span>SOURCE TEXT</span>
+
+                        <div class="icons">
+                            <i class="fa-solid fa-volume-high" onclick="speakText('inputText')"></i>
+
+                            <i class="fa-solid fa-xmark" onclick="clearInput()"></i>
+                        </div>
+                    </div>
+
+                    <textarea id="inputText" maxlength="2000" placeholder="Type or paste text to translate..."></textarea>
+
+                    <small id="count">0 / 2000</small>
+
+                </div>
+
+                <!-- Output -->
+                <div class="box">
+
+                    <div class="box-header">
+                        <span>TRANSLATION</span>
+
+                        <div class="icons">
+
+                            <i class="fa-solid fa-volume-high" onclick="speakText('outputText')"></i>
+
+                            <i class="fa-regular fa-copy" onclick="copyText()"></i>
+
+                        </div>
+                    </div>
+
+                    <textarea id="outputText" readonly placeholder="Translation will appear here..."></textarea>
+
+                </div>
+
+            </div>
+
+            <!-- Buttons -->
+            <div class="buttons">
+
+                <button id="translateBtn">
+                    <i class="fa-solid fa-language"></i>
+                    Translate
+                </button>
+
+                <button id="clearBtn">
+                    Clear All
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <script src="script.js"></script>
+
+</body>
+
+</html>
